@@ -1565,7 +1565,7 @@
         <Param val="" valType="extendedCode" updates="constant" name="Begin Routine"/>
         <Param val="Auto-&gt;JS" valType="str" updates="None" name="Code Type"/>
         <Param val="typed_response = open_response_text.text.strip()&amp;#10;&amp;#10;if typed_response != &quot;&quot; and save_4.isClicked:&amp;#10;    continueRoutine = False" valType="extendedCode" updates="constant" name="Each Frame"/>
-        <Param val="typed_response = open_response_text.text.strip();&amp;#10;if (((typed_response !== &quot;&quot;) &amp;&amp; save_4.isClicked)) {&amp;#10;    continueRoutine = false;&amp;#10;}&amp;#10;" valType="extendedCode" updates="constant" name="Each JS Frame"/>
+        <Param val="typed_response = String(open_response_text.text || &quot;&quot;).trim();&amp;#10;if (((typed_response !== &quot;&quot;) &amp;&amp; save_4.isClicked)) {&amp;#10;    continueRoutine = false;&amp;#10;}&amp;#10;" valType="extendedCode" updates="constant" name="Each JS Frame"/>
         <Param val="" valType="extendedCode" updates="constant" name="End Experiment"/>
         <Param val="" valType="extendedCode" updates="constant" name="End JS Experiment"/>
         <Param val="" valType="extendedCode" updates="constant" name="End JS Routine"/>
