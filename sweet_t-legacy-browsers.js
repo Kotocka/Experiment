@@ -2681,7 +2681,7 @@ function open_responseRoutineEachFrame() {
       save_4.wasClicked = false;
     }
     // Run 'Each Frame' code from validate_before_5
-    typed_response = open_response_text.text.strip();
+    typed_response = String(open_response_text.text || '').trim();
     if (((typed_response !== "") && save_4.isClicked)) {
         continueRoutine = false;
     }
