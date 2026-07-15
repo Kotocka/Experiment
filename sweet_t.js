@@ -97,18 +97,10 @@ flowScheduler.add(quitPsychoJS, 'Thank you for your patience.', true);
 // quit if user presses Cancel in dialog box:
 dialogCancelScheduler.add(quitPsychoJS, 'Thank you for your patience.', false);
 
-// PreloadJS по умолчанию ждёт ~8с — 15MB видео часто не успевает
-if (psychoJS.serverManager && psychoJS.serverManager._preloadQueue) {
-  psychoJS.serverManager._preloadQueue.loadTimeout = 600000; // 10 минут
-}
-
 psychoJS.start({
   expName: expName,
   expInfo: expInfo,
-  resources: [
-    // IMPORTANT: не использовать https:// URL — PsychoJS проксирует их через pavlovia.org
-    {'name': 'sweet_tooth.mp4', 'path': 'sweet_tooth.mp4'},
-  ]
+  resources: []
 });
 
 psychoJS.experimentLogger.setLevel(core.Logger.ServerLevel.INFO);
@@ -168,6 +160,122 @@ var start_viewing_button;
 var videoClock;
 var filmClock;
 var film;
+var kinescopeEnded;
+var kinescopePlayer;
+var kinescopeFallbackHandler;
+const KINESCOPE_VIDEO_URL = 'https://kinescope.io/vgBf24eNiMP3WitUU6SrnP';
+const KINESCOPE_EMBED_URL = 'https://kinescope.io/embed/vgBf24eNiMP3WitUU6SrnP';
+
+
+function loadKinescopeFactory() {
+  if (window.Kinescope && window.Kinescope.IframePlayer) {
+    return Promise.resolve(window.Kinescope.IframePlayer);
+  }
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector('script[data-kinescope-api]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve(window.Kinescope.IframePlayer));
+      existing.addEventListener('error', reject);
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://player.kinescope.io/latest/iframe.player.js';
+    script.async = true;
+    script.dataset.kinescopeApi = '1';
+    script.onload = () => resolve(window.Kinescope.IframePlayer);
+    script.onerror = reject;
+    document.head.appendChild(script);
+  });
+}
+
+
+function isKinescopeEndedMessage(event) {
+  if (!event || !event.origin || String(event.origin).indexOf('kinescope') === -1) {
+    return false;
+  }
+  const data = event.data;
+  if (!data) {
+    return false;
+  }
+  const raw = typeof data === 'string' ? data : JSON.stringify(data);
+  return /ended|complete/i.test(raw);
+}
+
+
+async function startKinescopeFilm() {
+  kinescopeEnded = false;
+  kinescopePlayer = null;
+
+  let wrap = document.getElementById('kinescope-wrap');
+  if (wrap) {
+    wrap.remove();
+  }
+
+  wrap = document.createElement('div');
+  wrap.id = 'kinescope-wrap';
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:10000;background:#000;';
+  const host = document.createElement('div');
+  host.id = 'kinescope-host';
+  host.style.cssText = 'width:100%;height:100%;';
+  wrap.appendChild(host);
+  document.body.appendChild(wrap);
+
+  kinescopeFallbackHandler = function (event) {
+    if (isKinescopeEndedMessage(event)) {
+      kinescopeEnded = true;
+    }
+  };
+  window.addEventListener('message', kinescopeFallbackHandler);
+
+  try {
+    const factory = await loadKinescopeFactory();
+    kinescopePlayer = await factory.create('kinescope-host', {
+      url: KINESCOPE_VIDEO_URL,
+      size: {width: '100%', height: '100%'},
+      behavior: {
+        autoPlay: true,
+        playsInline: true,
+        keyboard: false,
+        localStorage: false,
+        loop: false,
+      },
+    });
+    kinescopePlayer.on(kinescopePlayer.Events.Ended, function () {
+      kinescopeEnded = true;
+    });
+  } catch (err) {
+    console.error('Kinescope API failed, falling back to plain iframe', err);
+    host.innerHTML = '';
+    const iframe = document.createElement('iframe');
+    iframe.src = KINESCOPE_EMBED_URL;
+    iframe.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media; gyroscope; accelerometer; clipboard-write; screen-wake-lock';
+    iframe.setAttribute('allowfullscreen', 'true');
+    iframe.style.cssText = 'border:0;width:100%;height:100%;';
+    host.appendChild(iframe);
+  }
+}
+
+
+async function stopKinescopeFilm() {
+  if (kinescopeFallbackHandler) {
+    window.removeEventListener('message', kinescopeFallbackHandler);
+    kinescopeFallbackHandler = null;
+  }
+  try {
+    if (kinescopePlayer && typeof kinescopePlayer.destroy === 'function') {
+      await kinescopePlayer.destroy();
+    }
+  } catch (err) {
+    console.warn('Kinescope destroy error', err);
+  }
+  kinescopePlayer = null;
+  const wrap = document.getElementById('kinescope-wrap');
+  if (wrap) {
+    wrap.remove();
+  }
+}
+
+
 var after_allClock;
 var save;
 var after_title_2;
@@ -367,20 +475,21 @@ async function experimentInit() {
   // Initialize components for Routine "video"
   videoClock = new util.Clock();
   filmClock = new util.Clock();
-  film = new visual.MovieStim({
-    win: psychoJS.window,
-    movie: 'sweet_tooth.mp4',
+  // Kinescope вместо локального MovieStim / mp4
+  film = {
     name: 'film',
-    units: psychoJS.window.units,
-    pos: [0, 0],
-    anchor: 'center',
-    size: [1.7, 0.95],
-    ori: 0.0,
-    opacity: null,
-    loop: false,
-    noAudio: false,
-    depth: 0
-  })
+    status: PsychoJS.Status.NOT_STARTED,
+    setAutoDraw() {},
+    play() {
+      this.status = PsychoJS.Status.STARTED;
+      return startKinescopeFilm();
+    },
+    stop() {
+      return stopKinescopeFilm().then(() => {
+        this.status = PsychoJS.Status.FINISHED;
+      });
+    },
+  };
   // Initialize components for Routine "after_all"
   after_allClock = new util.Clock();
   save = new visual.ButtonStim({
@@ -1832,6 +1941,7 @@ function videoRoutineBegin(snapshot) {
     // update component parameters for each repeat
     psychoJS.experiment.addData('video.started', globalClock.getTime());
     videoMaxDuration = null
+    kinescopeEnded = false;
     // keep track of which components have finished
     videoComponents = [];
     videoComponents.push(film);
@@ -1852,17 +1962,19 @@ function videoRoutineEachFrame() {
     frameN = frameN + 1;// number of completed frames (so 0 is the first frame)
     // update/draw components on each frame
     
-    // *film* updates
+    // *film* updates (Kinescope iframe)
     if (t >= 0.0 && film.status === PsychoJS.Status.NOT_STARTED) {
-      // keep track of start time/frame for later
-      film.tStart = t;  // (not accounting for frame time here)
-      film.frameNStart = frameN;  // exact frame index
-      
+      film.tStart = t;
+      film.frameNStart = frameN;
       film.setAutoDraw(true);
       film.play();
     }
-    
-    if (film.status === PsychoJS.Status.FINISHED) {  // force-end the Routine
+
+    if (kinescopeEnded) {
+      film.status = PsychoJS.Status.FINISHED;
+    }
+
+    if (film.status === PsychoJS.Status.FINISHED) {
         continueRoutine = false;
     }
     
@@ -1903,7 +2015,7 @@ function videoRoutineEnd(snapshot) {
       }
     }
     psychoJS.experiment.addData('video.stopped', globalClock.getTime());
-    film.stop();  // ensure movie has stopped at end of Routine
+    await film.stop();  // remove Kinescope iframe
     // the Routine "video" was not non-slip safe, so reset the non-slip timer
     routineTimer.reset();
     
