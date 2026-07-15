@@ -1865,10 +1865,6 @@ function videoRoutineEachFrame() {
     if (film.status === PsychoJS.Status.FINISHED) {  // force-end the Routine
         continueRoutine = false;
     }
-    // Run 'Each Frame' code from emergency_exit
-    if (defaultKeyboard.getKeys({"keyList": ["escape"], "waitRelease": false})) {
-        core.quit();
-    }
     
     // check for quit (typically the Esc key)
     if (psychoJS.experiment.experimentEnded || psychoJS.eventManager.getKeys({keyList:['escape']}).length > 0) {
