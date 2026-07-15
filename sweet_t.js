@@ -97,7 +97,7 @@ flowScheduler.add(quitPsychoJS, 'Thank you for your patience.', true);
 // quit if user presses Cancel in dialog box:
 dialogCancelScheduler.add(quitPsychoJS, 'Thank you for your patience.', false);
 
-// PreloadJS по умолчанию ждёт ~8с — 15MB видео на GitHub часто не успевает
+// PreloadJS по умолчанию ждёт ~8с — 15MB видео часто не успевает
 if (psychoJS.serverManager && psychoJS.serverManager._preloadQueue) {
   psychoJS.serverManager._preloadQueue.loadTimeout = 600000; // 10 минут
 }
@@ -106,8 +106,8 @@ psychoJS.start({
   expName: expName,
   expInfo: expInfo,
   resources: [
-    // CDN надёжнее для большого mp4, чем прямой fetch с GitHub Pages
-    {'name': 'sweet_tooth.mp4', 'path': 'https://cdn.jsdelivr.net/gh/Kotocka/Experiment@main/sweet_tooth.mp4'},
+    // IMPORTANT: не использовать https:// URL — PsychoJS проксирует их через pavlovia.org
+    {'name': 'sweet_tooth.mp4', 'path': 'sweet_tooth.mp4'},
   ]
 });
 
@@ -369,7 +369,7 @@ async function experimentInit() {
   filmClock = new util.Clock();
   film = new visual.MovieStim({
     win: psychoJS.window,
-    movie: 'https://cdn.jsdelivr.net/gh/Kotocka/Experiment@main/sweet_tooth.mp4',
+    movie: 'sweet_tooth.mp4',
     name: 'film',
     units: psychoJS.window.units,
     pos: [0, 0],

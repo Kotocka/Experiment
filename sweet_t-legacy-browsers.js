@@ -97,7 +97,8 @@ psychoJS.start({
   expName: expName,
   expInfo: expInfo,
   resources: [
-    {'name': 'sweet_tooth.mp4', 'path': 'https://cdn.jsdelivr.net/gh/Kotocka/Experiment@main/sweet_tooth.mp4'},
+    // IMPORTANT: не использовать https:// URL — PsychoJS проксирует их через pavlovia.org
+    {'name': 'sweet_tooth.mp4', 'path': 'sweet_tooth.mp4'},
   ]
 });
 
@@ -359,7 +360,7 @@ async function experimentInit() {
   filmClock = new util.Clock();
   film = new visual.MovieStim({
     win: psychoJS.window,
-    movie: 'https://cdn.jsdelivr.net/gh/Kotocka/Experiment@main/sweet_tooth.mp4',
+    movie: 'sweet_tooth.mp4',
     name: 'film',
     units: psychoJS.window.units,
     pos: [0, 0],
