@@ -89,12 +89,15 @@ flowScheduler.add(quitPsychoJS, 'Thank you for your patience.', true);
 // quit if user presses Cancel in dialog box:
 dialogCancelScheduler.add(quitPsychoJS, 'Thank you for your patience.', false);
 
+if (psychoJS.serverManager && psychoJS.serverManager._preloadQueue) {
+  psychoJS.serverManager._preloadQueue.loadTimeout = 600000;
+}
+
 psychoJS.start({
   expName: expName,
   expInfo: expInfo,
   resources: [
-    // resources:
-    {'name': 'sweet_tooth.mp4', 'path': 'sweet_tooth.mp4'},
+    {'name': 'sweet_tooth.mp4', 'path': 'https://cdn.jsdelivr.net/gh/Kotocka/Experiment@main/sweet_tooth.mp4'},
   ]
 });
 
@@ -356,7 +359,7 @@ async function experimentInit() {
   filmClock = new util.Clock();
   film = new visual.MovieStim({
     win: psychoJS.window,
-    movie: 'sweet_tooth.mp4',
+    movie: 'https://cdn.jsdelivr.net/gh/Kotocka/Experiment@main/sweet_tooth.mp4',
     name: 'film',
     units: psychoJS.window.units,
     pos: [0, 0],
